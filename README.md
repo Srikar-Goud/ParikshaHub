@@ -2,7 +2,7 @@
 
 Local examination management for the fictional Saptagiri State Recruitment Board. Applications, seat assignment, PDF generation, scanned sheets, objections, scoring and publication run against real local infrastructure. External payment, delivery, scanning and department systems are simulators.
 
-**Updated deadline** 20 December 2026, 5 PM IST. Public deployment is not required under the updated instructions. No live URL or paid infrastructure. **Walkthrough video** [pending recording].
+**Updated deadline** 20 December 2026, 5 PM IST. Public deployment is not required under the updated instructions. No live URL or paid infrastructure. **Walkthrough video:** recorded locally; final shortened video link will be supplied with the assessment submission.
 
 ## Start with Docker Compose
 
@@ -98,4 +98,4 @@ PostgreSQL owns durable state. RabbitMQ transports at-least-once events between 
 * [Operations, costs and measurements](docs/operations.md)
 * [Three-minute walkthrough plan](docs/walkthrough.md)
 
-The board-scale scenarios remain scaled down. Review the limitations before presenting. No public repository push, video upload, deployment or submission was performed.
+The board-scale scenarios remain scaled down. Review the limitations before presenting. The source is available in this public repository. No public application deployment is required or claimed.
