@@ -1,6 +1,6 @@
 # Three-minute recording plan
 
-Record locally using synthetic data only. Keep generated credentials, bearer headers, shell history and the secret volume out of the recording. The recording is still outstanding.
+Record locally using synthetic data only. Keep generated credentials, bearer headers, shell history and the secret volume out of the recording. The walkthrough has been recorded locally; the final shortened version is being prepared for submission.
 
 ## Prepare before recording
 
