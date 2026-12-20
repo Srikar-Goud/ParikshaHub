@@ -1,0 +1,11 @@
+
+> scenario
+> tsx tests/scenario.ts
+
+1 PASS: one ₹500 operation, one eligibility, two successes 3600 virtual seconds apart, conflicting failure ignored, ownership enforced 3b82bf4d-8578-409e-81d9-7e736cdf21f5
+2 PASS: 9 distinct holders, three full shifts, all access constraints, competing reruns identical
+4 PASS: SIGKILL after upload, redelivered event committed, 9 unique PDFs 9fe77136-c2b6-48bb-aba6-83a40e039911
+7 PASS: broken socket resumed, bad checksum rejected, 3 uploads per sheet across 2 hubs, unique sheets 47
+10 verified 7 provisional 47 raw and normalized scores
+10 verified 8 revised 47 raw and normalized scores
+Gated release verified for 47 candidates including per-question history

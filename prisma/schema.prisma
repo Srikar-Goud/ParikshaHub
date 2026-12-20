@@ -1,0 +1,231 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Outbox {
+  id          String   @id @default(uuid())
+  type        String
+  aggregate   String
+  correlation String
+  cause       String
+  version     Int
+  at          DateTime @default(now())
+  data        Json
+  sent        Boolean  @default(false)
+
+  @@index([sent, at])
+}
+
+model Inbox {
+  id String   @id
+  at DateTime @default(now())
+}
+
+model Account {
+  id     String  @id @default(uuid())
+  email  String  @unique
+  hash   String
+  name   String
+  dob    String
+  waiver Boolean @default(false)
+}
+
+model Application {
+  id        String   @id
+  districts String[]
+  ground    Boolean
+  scribe    Boolean
+  at        DateTime @default(now())
+  status    String
+}
+
+model Charge {
+  id      String   @id
+  amount  Int
+  created DateTime @default(now())
+}
+
+model Callback {
+  id        String   @id @default(uuid())
+  operation String
+  status    String
+  observed  DateTime
+}
+
+model Entrant {
+  id        String   @id
+  name      String
+  dob       String
+  at        DateTime
+  districts String[]
+  ground    Boolean
+  scribe    Boolean
+  photo     String
+}
+
+model Seat {
+  id       String  @id
+  district String
+  centre   String
+  shift    Int
+  ground   Boolean
+  scribe   Boolean
+  holder   String? @unique
+}
+
+model Allocation {
+  id     String @id
+  status String
+}
+
+model Card {
+  id        String  @id
+  candidate String
+  revision  Int
+  ready     Boolean @default(false)
+
+  @@unique([candidate, revision])
+}
+
+model Roster {
+  id    String @id
+  shift Int
+  dob   String
+}
+
+model Upload {
+  id     String  @id @default(uuid())
+  hub    String
+  digest String
+  parts  Int
+  status String  @default("open")
+  chunks Chunk[]
+}
+
+model Chunk {
+  upload  String
+  session Upload @relation(fields: [upload], references: [id])
+  index   Int
+  digest  String
+
+  @@id([upload, index])
+}
+
+model Sheet {
+  candidate String @id
+  digest    String @unique
+  answers   String
+}
+
+model Scoring {
+  version  Int     @id @default(autoincrement())
+  keys     Json
+  final    Boolean
+  status   String  @default("pending")
+  expected Int
+  stats    Json?
+}
+
+model Mark {
+  version   Int
+  candidate String
+  digest    String
+  raw       Float
+  wrong     Int
+  marks     Float?
+  rank      Int?
+  breakdown String
+
+  @@id([version, candidate])
+}
+
+model Revision {
+  version Int       @id
+  final   Boolean
+  at      DateTime?
+  reason  String?
+  stats   Json
+  results Result[]
+}
+
+model Result {
+  version   Int
+  candidate String
+  revision  Revision @relation(fields: [version], references: [version])
+  detail    Json
+
+  @@id([version, candidate])
+}
+
+model Delivery {
+  id          String   @id @default(uuid())
+  event       String
+  type        String
+  correlation String
+  cause       String
+  producer    String
+  consumer    String
+  boot        String
+  redelivered Boolean
+  at          DateTime @default(now())
+  state       String
+  attempt     Int
+  reason      String?
+  summary     Json
+
+  @@index([correlation, at])
+  @@index([event])
+}
+
+model Objection {
+  id        String @id @default(uuid())
+  candidate String
+  version   Int
+  question  Int
+  reason    String
+  state     String @default("payment_pending")
+
+  @@unique([candidate, version, question])
+}
+
+model Refund {
+  objection String   @id
+  operation String   @unique
+  amount    Int
+  at        DateTime @default(now())
+}
+
+model Review {
+  upload   String   @id
+  reviewer String
+  reason   String
+  at       DateTime @default(now())
+}
+
+model Dispatch {
+  id       String @id
+  version  Int
+  target   String
+  channel  String
+  state    String
+  attempts Int    @default(0)
+}
+
+model Receipt {
+  id       String   @id
+  channel  String
+  status   String
+  message  Json
+  received DateTime @default(now())
+}
+
+model ClosedCentre {
+  centre String   @id
+  job    String
+  at     DateTime @default(now())
+}

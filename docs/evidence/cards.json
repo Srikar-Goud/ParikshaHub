@@ -1,0 +1,14 @@
+{
+  "users": 8,
+  "rounds": 12,
+  "subjects": 19,
+  "reissued": 9,
+  "pending": 37,
+  "downloaded": 59,
+  "overlap": 59,
+  "bytes": 397155,
+  "elapsedMs": 946.330522,
+  "fullTestMs": 1387.480535,
+  "pdfPerSecond": 62.34608165792628,
+  "p95StatusAndDownloadMs": 156.7285280000001
+}

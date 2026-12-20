@@ -1,0 +1,157 @@
+name: parikshahub
+x-node: &node
+  image: node:24-alpine3.23
+  working_dir: /app
+  volumes: ["bundle:/app", "keys:/keys:ro"]
+  entrypoint: ["sh", "scripts/start.sh"]
+x-process: &process
+  <<: *node
+  command: ["node","dist/main.js"]
+  restart: on-failure
+  depends_on:
+    setup: {condition: service_completed_successfully}
+    rabbit: {condition: service_healthy}
+    redis: {condition: service_healthy}
+  healthcheck:
+    test: ["CMD","node","-e","fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1))"]
+    interval: 10s
+services:
+  setup:
+    <<: *node
+    volumes: [".:/source:ro", "bundle:/app", "keys:/keys:ro"]
+    entrypoint: ["sh","/source/scripts/setup.sh"]
+    environment: {ROLE: setup, SECRET_FILE: /keys/secret, DATABASE_URL: "postgresql://applications@postgres/applications"}
+    depends_on:
+      postgres: {condition: service_healthy}
+      minio: {condition: service_healthy}
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes: [pg:/var/lib/postgresql/data, ./scripts/init.sql:/init.sql:ro]
+    # Git checkouts under umask 077 can leave the mounted script unreadable by postgres.
+    entrypoint: ["sh","-ec"]
+    command:
+      - |
+        cp /init.sql /docker-entrypoint-initdb.d/init.sql
+        chmod 644 /docker-entrypoint-initdb.d/init.sql
+        exec docker-entrypoint.sh postgres
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres","-h","localhost"]
+      interval: 3s
+      retries: 30
+  rabbit:
+    image: rabbitmq:4-alpine
+    hostname: rabbit
+    environment:
+      ERL_FLAGS: "+S 2:2"
+    volumes: [mq:/var/lib/rabbitmq]
+    healthcheck:
+      test: ["CMD","rabbitmq-diagnostics","-q","ping"]
+      interval: 5s
+      retries: 30
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 5s
+  minio:
+    image: bitnamilegacy/minio:latest@sha256:451fe6858cb770cc9d0e77ba811ce287420f781c7c1b806a386f6896471a349c
+    volumes: [objects:/bitnami/minio/data, keys:/keys]
+    entrypoint: ["/bin/bash","-ec"]
+    command:
+      - |
+        test -s /keys/secret || cat /proc/sys/kernel/random/uuid > /keys/secret
+        export MINIO_ROOT_USER=board MINIO_ROOT_PASSWORD=$$(cat /keys/secret)
+        exec minio server /bitnami/minio/data
+    user: "0"
+    healthcheck:
+      test: ["CMD","curl","-f","http://localhost:9000/minio/health/live"]
+      interval: 5s
+  applications:
+    <<: *process
+    environment: {ROLE: applications, OWNER: applications, SECRET_FILE: /keys/secret}
+    ports: ["127.0.0.1:3101:3000"]
+
+  gateway:
+    <<: *process
+    environment: {ROLE: gateway, OWNER: gateway, SECRET_FILE: /keys/secret}
+    ports: ["127.0.0.1:3102:3000"]
+
+  payment:
+    <<: *process
+    environment: {ROLE: payment, OWNER: applications, SECRET_FILE: /keys/secret}
+
+  tests:
+    <<: *process
+    environment: {ROLE: tests, OWNER: applications, SECRET_FILE: /keys/secret}
+    profiles: [tools]
+    restart: "no"
+    command: ["npm","test"]
+
+  examinations:
+    <<: *process
+    environment: {ROLE: examinations, OWNER: examinations, SECRET_FILE: /keys/secret}
+    ports: ["127.0.0.1:3103:3000"]
+
+  allocation:
+    <<: *process
+    environment: {ROLE: allocation, OWNER: examinations, SECRET_FILE: /keys/secret}
+
+  card:
+    init: true
+    <<: *process
+    environment: {ROLE: card, OWNER: examinations, SECRET_FILE: /keys/secret}
+
+  evaluation:
+    <<: *process
+    environment: {ROLE: evaluation, OWNER: evaluation, SECRET_FILE: /keys/secret}
+    ports: ["127.0.0.1:3104:3000"]
+
+  ingestion:
+    <<: *process
+    environment: {ROLE: ingestion, OWNER: evaluation, SECRET_FILE: /keys/secret}
+
+  scoring:
+    init: true
+    <<: *process
+    environment: {ROLE: scoring, OWNER: evaluation, SECRET_FILE: /keys/secret}
+
+  publication:
+    <<: *process
+    environment: {ROLE: publication, OWNER: publication, SECRET_FILE: /keys/secret}
+    ports: ["127.0.0.1:3105:3000"]
+
+  web:
+    <<: *process
+    command: ["npm","start","-w","@hub/web"]
+    environment: {OWNER: applications}
+    ports: ["127.0.0.1:3000:3000"]
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:3000').then(r=>process.exit(r.ok?0:1))"]
+      interval: 10s
+  accounts:
+    <<: *node
+    profiles: [tools]
+    environment: {ROLE: accounts, OWNER: publication, SECRET_FILE: /keys/secret}
+    volumes: ["bundle:/app","keys:/keys:ro","load:/data"]
+    command: ["sh","-ec","node dist/tests/load/accounts.js > /data/tokens.json"]
+  load:
+    image: grafana/k6:latest
+    user: "0"
+    profiles: [tools]
+    volumes: ["load:/data:ro","./tests/load:/load:ro"]
+    command: ["run","/load/results.js"]
+
+  notifications:
+    <<: *process
+    environment: {ROLE: notifications, OWNER: publication, SECRET_FILE: /keys/secret}
+
+volumes:
+  pg:
+  mq:
+  objects:
+  keys:
+  bundle:
+  load:

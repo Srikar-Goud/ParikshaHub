@@ -1,0 +1,19 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "target": "ES2023",
+    "module": "NodeNext",
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "outDir": "dist",
+    "rootDir": "."
+  },
+  "include": [
+    "services",
+    "packages",
+    "workers",
+    "simulators",
+    "tests/**/*.ts",
+    "main.ts","scripts"
+  ]
+}

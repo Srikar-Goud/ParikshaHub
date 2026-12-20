@@ -1,0 +1,8 @@
+CREATE TABLE "Dispatch" (
+ "id" TEXT PRIMARY KEY, "version" INTEGER NOT NULL, "target" TEXT NOT NULL,
+ "channel" TEXT NOT NULL,"state" TEXT NOT NULL,"attempts" INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE "Receipt" (
+ "id" TEXT PRIMARY KEY, "channel" TEXT NOT NULL, "status" TEXT NOT NULL,
+ "message" JSONB NOT NULL,"received" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

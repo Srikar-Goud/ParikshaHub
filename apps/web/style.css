@@ -1,0 +1,120 @@
+@import "tailwindcss";
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/600.css";
+@import "@fontsource/inter/700.css";
+body {
+  font:
+    14px/1.55 Inter,
+    sans-serif;
+  color: #0f172a;
+  background: #f8fafc;
+}
+button {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font-weight: 600;
+  transition: background 0.18s;
+  border-radius: 7px;
+  padding: 10px 14px;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid #60a5fa;
+  outline-offset: 2px;
+}
+.primary {
+  background: #2563eb;
+  color: white;
+}
+.primary:hover {
+  background: #1d4ed8;
+}
+.secondary {
+  background: white;
+  border: 1px solid #cbd5e1;
+}
+.secondary:hover {
+  background: #eff6ff;
+}
+input:not([type="checkbox"]),
+select,
+textarea {
+  display: block;
+  background: white;
+  font-weight: 400;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  padding: 11px;
+  width: 100%;
+  margin-top: 6px;
+  color: #0f172a;
+}
+input[type="checkbox"] {
+  accent-color: #2563eb;
+  width: 16px;
+  height: 16px;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+}
+h1 {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.25;
+}
+h2 {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+p {
+  color: #526178;
+}
+.panel {
+  border: 1px solid #e2e8f0;
+  background: white;
+  border-radius: 10px;
+  padding: 24px;
+  box-shadow: 0 2px 3px #0f172a05;
+}
+table {
+  width: 100%;
+  text-align: left;
+  white-space: nowrap;
+  font-size: 13px;
+}
+td,
+th {
+  border-bottom: 1px solid #e2e8f0;
+  padding: 12px;
+}
+th {
+  font-weight: 600;
+  color: #475569;
+  background: #f8fafc;
+}
+code {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

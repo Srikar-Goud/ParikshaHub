@@ -1,0 +1,1972 @@
+openapi: 3.1.0
+info:
+  title: ParikshaHub
+  version: 1.0.0
+  description: Direct local ports. The web proxy forwards /api/{service}/path to the
+    matching service. Signed calls use the algorithm in events.md.
+paths:
+  /health:
+    get:
+      summary: Database health
+      description: public
+      servers:
+      - url: http://localhost:3101
+      - url: http://localhost:3102
+      - url: http://localhost:3103
+      - url: http://localhost:3104
+      - url: http://localhost:3105
+      parameters: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OK'
+        default:
+          description: 400 validation, 401 token, 403 access or signature, 404 missing,
+            409 conflict, 429 limit, 5xx dependency failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            text/plain:
+              schema:
+                type: string
+  /events:
+    get:
+      summary: Recent sends and attempts with optional correlation filter
+      description: admin
+      servers:
+      - url: http://localhost:3101
+      - url: http://localhost:3102
+      - url: http://localhost:3103
+      - url: http://localhost:3104
+      - url: http://localhost:3105
+      parameters:
+      - name: trace
+        in: query
+        schema:
+          type: string
+          format: uuid
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Trace'
+        default:
+          description: 400 validation, 401 token, 403 access or signature, 404 missing,
+            409 conflict, 429 limit, 5xx dependency failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            text/plain:
+              schema:
+                type: string
+  /register:
+    post:
+      summary: Register a candidate
+      description: public
+      servers:
+      - url: http://localhost:3101
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  minLength: 10
+                  maxLength: 100
+                name:
+                  type: string
+                dob:
+                  type: string
+                  format: date
+                photo:
+                  type: string
+                  contentEncoding: base64
+                  contentMediaType: image/png
+                  maxLength: 600000
+              required:
+              - email
+              - password
+              - name
+              - dob
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        default:
+          description: 400 validation, 401 token, 403 access or signature, 404 missing,
+            409 conflict, 429 limit, 5xx dependency failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            text/plain:
+              schema:
+                type: string
+  /login:
+    post:
+      summary: Start one-hour session
+      description: public
+      servers:
+      - url: http://localhost:3101
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  minLength: 10
+                  maxLength: 100
+              required:
+              - email
+              - password
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        default:
+          description: 400 validation, 401 token, 403 access or signature, 404 missing,
+            409 conflict, 429 limit, 5xx dependency failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            text/plain:
+              schema:
+                type: string
+  /apply:
+    post:
+      summary: Submit and queue fee unless waived
+      description: candidate
+      servers:
+      - url: http://localhost:3101
+      parameters: []
+      security:
+      - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                districts:
+                  type: array
+                  items:
+                    type: string
+                  minItems: 3
+                  maxItems: 3
+                  uniqueItems: true
+                ground:
+                  type: boolean
+                scribe:
+                  type: boolean
+              required:
+              - districts
+              - ground
+              - scribe
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Application'
+        default:
+          description: 400 validation, 401 token, 403 access or signature, 404 missing,
+            409 conflict, 429 limit, 5xx dependency failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            text/plain:
+              schema:
+                type: string
+  /application/{id}:
+    get:
+      summary: Check submission
+      description: owner or admin
+      servers:
+      - url: http://localhost:3101
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                anyOf:
+                - $ref: '#/components/schemas/Application'
+                - type: 'null'
+        default:
+          description: 400 validation, 401 token, 403 access or signature, 404 missing,
+            409 conflict, 429 limit, 5xx dependency failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            text/plain:
+              schema:
+                type: string
+  /applications:
+    get:
+      summary: List applications
+      description: admin
+      servers:
+      - url: http://localhost:3101
+      parameters: []
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Application'
+        default:
+          description: 400 validation, 401 token, 403 access or signature, 404 missing,
+            409 conflict, 429 limit, 5xx dependency failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            text/plain:
+              schema:
+                type: string
+  /waive/{id}:
+    post:
+      summary: Grant pre-submission waiver
+      description: admin
+      servers:
+      - url: http://localhost:3101
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OK'
+        default:
+          description: 400 validation, 401 token, 403 access or signature, 404 missing,
+            409 conflict, 429 limit, 5xx dependency failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            text/plain:
+              schema:
+                type: string
+  /reconcile/{id}:
+    post:
+      summary: Query authoritative provider
+      description: admin
+      servers:
+      - url: http://localhost:3101
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OK'
+        default:
+          description: 400 validation, 401 token, 403 access or signature, 404 missing,
+            409 conflict, 429 limit, 5xx dependency failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            text/plain:
+              schema:
+                type: string
+  /callback:
+    post:
+      summary: Reconcile callback
+      description: signed
+      servers:
+      - url: http://localhost:3101
+      parameters: []
+      security:
+      - signature: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                trace:
+                  type: string
+                  format: uuid
+                observed:
+                  type: string
+                  format: date-time
+                status:
+                  enum:
+                  - paid
+                  - failed
+              required:
+              - id
+              - trace
+              - observed
+              - status
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OK'
+        default:
+          description: 400 validation, 401 token, 403 access or signature, 404 missing,
+            409 conflict, 429 limit, 5xx dependency failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            text/plain:
+              schema:
+                type: string
+  /simulate:
+    post:
+      summary: Set fault mode or send callback at virtual offset
+      description: admin
+      servers:
+      - url: http://localhost:3102
+      parameters: []
+      security:
+      - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                trace:
+                  type: string
+                  format: uuid
+                mode:
+                  enum:
+                  - timeout
+                  - delay
+                  - paid
+                  - failed
+                seconds:
+                  type: integer
+              required:
+              - id
+              - trace
+              - mode
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OK'
+        default:
+          description: 400 validation, 401 token, 403 access or signature, 404 missing,
+            409 conflict, 429 limit, 5xx dependency failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            text/plain:
+              schema:
+                type: string
+  /failures:
+    post:
+      summary: Set department outage and drop every nth SMS
+      description: admin
+      servers:
+      - url: http://localhost:3102
+      parameters: []
+      security:
+      - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                seconds:
+                  type: integer
+                dropEvery:
+                  type: integer
+              required:
+              - seconds
+              - dropEvery
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OK'
+        default:
+          description: 400 validation, 401 token, 403 access or signature, 404 missing,
+            409 conflict, 429 limit, 5xx dependency failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            text/plain:
+              schema:
+                type: string
+  /charge:
+    post:
+      summary: Submit ₹500 fee
+      description: signed
+      servers:
+      - url: http://localhost:3102
+      parameters: []
+      security:
+      - signature: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                trace:
+                  type: string
+                  format: uuid
+              required:
+              - id
+              - trace
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Charge'
+        default:
+          description: 400 validation, 401 token, 403 access or signature, 404 missing,
+            409 conflict, 429 limit, 5xx dependency failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            text/plain:
+              schema:
+                type: string
+  /objection:
+    post:
+      summary: Charge or refund ₹100
+      description: signed
+      servers:
+      - url: http://localhost:3102
+      parameters: []
+      security:
+      - signature: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: string
+                  format: uuid
+                refund:
+                  type: boolean
+              required:
+              - id
+              - refund
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Charge'
+        default:
+          description: 400 validation, 401 token, 403 access or signature, 404 missing,
+            409 conflict, 429 limit, 5xx dependency failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            text/plain:
+              schema:
+                type: string
+  /status:
+    post:
+      summary: Get persisted charge status
+      description: signed
+      servers:
+      - url: http://localhost:3102
+      parameters: []
+      security:
+      - signature: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ID'
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  paid:
+                    type: boolean
+                required:
+                - paid
+        default:
+          description: 400 validation, 401 token, 403 access or signature, 404 missing,
+            409 conflict, 429 limit, 5xx dependency failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            text/plain:
+              schema:
+                type: string
+  /department:
+    post:
+      summary: Idempotently accept versioned selection
+      description: signed
+      servers:
+      - url: http://localhost:3102
+      parameters: []
+      security:
+      - signature: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: string
+                version:
+                  type: integer
+                target:
+                  type: string
+                selected:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+                reason:
+                  type: string
+              required:
+              - id
+              - version
+              - target
+              - selected
+              - reason
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Acknowledgment'
+        default:
+          description: 400 validation, 401 token, 403 access or signature, 404 missing,
+            409 conflict, 429 limit, 5xx dependency failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            text/plain:
+              schema:
+                type: string
+  /notify:
+    post:
+      summary: Accept channel operation
+      description: signed
+      servers:
+      - url: http://localhost:3102
+      parameters: []
+      security:
+      - signature: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: string
+                version:
+                  type: integer
+                target:
+                  type: string
+                channel:
+                  enum:
+                  - sms
+                  - whatsapp
+                subject:
+                  type: string
+              required:
+              - id
+              - version
+              - target
+              - channel
+              - subject
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Acknowledgment'
+        default:
+          description: 400 validation, 401 token, 403 access or signature, 404 missing,
+            409 conflict, 429 limit, 5xx dependency failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            text/plain:
+              schema:
+                type: string
+  /receipt:
+    post:
+      summary: Reconcile delivery
+      description: signed
+      servers:
+      - url: http://localhost:3102
+      parameters: []
+      security:
+      - signature: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                id:
+                  type: string
+              required:
+              - id
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Acknowledgment'
+        default:
+          description: 400 validation, 401 token, 403 access or signature, 404 missing,
+            409 conflict, 429 limit, 5xx dependency failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            text/plain:
+              schema:
+                type: string
+  /centres:
+    post:
+      summary: Add shift capacity and accessible subsets
+      description: admin
+      servers:
+      - url: http://localhost:3103
+      parameters: []
+      security:
+      - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                centre:
+                  type: string
+                district:
+                  type: string
+                shift:
+                  enum:
+                  - 1
+                  - 2
+                  - 3
+                capacity:
+                  type: integer
+                  minimum: 1
+                  maximum: 1200
+                ground:
+                  type: integer
+                scribe:
+                  type: integer
+              required:
+              - centre
+              - district
+              - shift
+              - capacity
+              - ground
+              - scribe
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  count:
+                    type: integer
+                required:
+                - count
+        default:
+          description: 400 validation, 401 token, 403 access or signature, 404 missing,
+            409 conflict, 429 limit, 5xx dependency failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            text/plain:
+              schema:
+                type: string
+  /allocate:
+    post:
+      summary: Queue allocation
+      description: admin
+      servers:
+      - url: http://localhost:3103
+      parameters: []
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ID'
+        default:
+          description: 400 validation, 401 token, 403 access or signature, 404 missing,
+            409 conflict, 429 limit, 5xx dependency failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            text/plain:
+              schema:
+                type: string
+  /cancel:
+    post:
+      summary: Close centre and reassign same shift
+      description: admin
+      servers:
+      - url: http://localhost:3103
+      parameters: []
+      security:
+      - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                centre:
+                  type: string
+              required:
+              - centre
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ID'
+        default:
+          description: 400 validation, 401 token, 403 access or signature, 404 missing,
+            409 conflict, 429 limit, 5xx dependency failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            text/plain:
+              schema:
+                type: string
+  /allocation:
+    get:
+      summary: Inspect jobs and capacity
+      description: admin
+      servers:
+      - url: http://localhost:3103
+      parameters: []
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  jobs:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        status:
+                          type: string
+                      required:
+                      - id
+                      - status
+                  roster:
+                    type: integer
+                  seats:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Seat'
+                  cards:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Card'
+                required:
+                - jobs
+                - roster
+                - seats
+                - cards
+        default:
+          description: 400 validation, 401 token, 403 access or signature, 404 missing,
+            409 conflict, 429 limit, 5xx dependency failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            text/plain:
+              schema:
+                type: string
+  /photo:
+    post:
+      summary: Replace photo for existing card
+      description: candidate
+      servers:
+      - url: http://localhost:3103
+      parameters: []
+      security:
+      - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                photo:
+                  type: string
+                  contentEncoding: base64
+                  contentMediaType: image/png
+                  maxLength: 600000
+              required:
+              - photo
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Card'
+        default:
+          description: 400 validation, 401 token, 403 access or signature, 404 missing,
+            409 conflict, 429 limit, 5xx dependency failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            text/plain:
+              schema:
+                type: string
+  /card:
+    get:
+      summary: Latest status or PDF with download=1
+      description: candidate
+      servers:
+      - url: http://localhost:3103
+      parameters:
+      - name: download
+        in: query
+        schema:
+          type: string
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                anyOf:
+                - $ref: '#/components/schemas/Card'
+                - type: 'null'
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        default:
+          description: 400 validation, 401 token, 403 access or signature, 404 missing,
+            409 conflict, 429 limit, 5xx dependency failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            text/plain:
+              schema:
+                type: string
+  /verify/{code}:
+    get:
+      summary: Validate QR using opaque card UUID and signature
+      description: public
+      servers:
+      - url: http://localhost:3103
+      parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  valid:
+                    type: boolean
+                required:
+                - valid
+        default:
+          description: 400 validation, 401 token, 403 access or signature, 404 missing,
+            409 conflict, 429 limit, 5xx dependency failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            text/plain:
+              schema:
+                type: string
+  /uploads:
+    post:
+      summary: Begin a resumable PNG upload
+      description: hub
+      servers:
+      - url: http://localhost:3104
+      parameters: []
+      security:
+      - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                parts:
+                  type: integer
+                  minimum: 1
+                  maximum: 16
+                digest:
+                  type: string
+                  pattern: ^[0-9a-f]{64}$
+              required:
+              - parts
+              - digest
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Upload'
+        default:
+          description: 400 validation, 401 token, 403 access or signature, 404 missing,
+            409 conflict, 429 limit, 5xx dependency failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            text/plain:
+              schema:
+                type: string
+    get:
+      summary: Monitor sessions and review queue
+      description: admin
+      servers:
+      - url: http://localhost:3104
+      parameters: []
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Upload'
+        default:
+          description: 400 validation, 401 token, 403 access or signature, 404 missing,
+            409 conflict, 429 limit, 5xx dependency failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            text/plain:
+              schema:
+                type: string
+  /uploads/{id}:
+    get:
+      summary: Get accepted chunk numbers
+      description: hub owner
+      servers:
+      - url: http://localhost:3104
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Upload'
+        default:
+          description: 400 validation, 401 token, 403 access or signature, 404 missing,
+            409 conflict, 429 limit, 5xx dependency failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            text/plain:
+              schema:
+                type: string
+    post:
+      summary: Submit zero-based chunk
+      description: hub owner
+      servers:
+      - url: http://localhost:3104
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                index:
+                  type: integer
+                digest:
+                  type: string
+                  pattern: ^[0-9a-f]{64}$
+                data:
+                  type: string
+                  contentEncoding: base64
+                  maxLength: 350000
+              required:
+              - index
+              - digest
+              - data
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  count:
+                    type: integer
+                required:
+                - count
+        default:
+          description: 400 validation, 401 token, 403 access or signature, 404 missing,
+            409 conflict, 429 limit, 5xx dependency failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            text/plain:
+              schema:
+                type: string
+  /review/{id}:
+    post:
+      summary: Exclude an unreadable or conflicting upload
+      description: admin
+      servers:
+      - url: http://localhost:3104
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+              required:
+              - reason
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ID'
+        default:
+          description: 400 validation, 401 token, 403 access or signature, 404 missing,
+            409 conflict, 429 limit, 5xx dependency failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            text/plain:
+              schema:
+                type: string
+  /roster:
+    get:
+      summary: Inspect eligible sheet subjects
+      description: admin
+      servers:
+      - url: http://localhost:3104
+      parameters: []
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                      format: uuid
+                    shift:
+                      type: integer
+                  required:
+                  - id
+                  - shift
+        default:
+          description: 400 validation, 401 token, 403 access or signature, 404 missing,
+            409 conflict, 429 limit, 5xx dependency failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            text/plain:
+              schema:
+                type: string
+  /keys:
+    get:
+      summary: View key versions
+      description: authenticated
+      servers:
+      - url: http://localhost:3104
+      parameters: []
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Run'
+        default:
+          description: 400 validation, 401 token, 403 access or signature, 404 missing,
+            409 conflict, 429 limit, 5xx dependency failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            text/plain:
+              schema:
+                type: string
+    post:
+      summary: Queue scoring for a complete roster
+      description: admin
+      servers:
+      - url: http://localhost:3104
+      parameters: []
+      security:
+      - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                keys:
+                  $ref: '#/components/schemas/Papers'
+                final:
+                  type: boolean
+                expected:
+                  type: integer
+              required:
+              - keys
+              - final
+              - expected
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Run'
+        default:
+          description: 400 validation, 401 token, 403 access or signature, 404 missing,
+            409 conflict, 429 limit, 5xx dependency failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            text/plain:
+              schema:
+                type: string
+  /objections:
+    get:
+      summary: List own or all objections
+      description: candidate or admin
+      servers:
+      - url: http://localhost:3104
+      parameters: []
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Objection'
+        default:
+          description: 400 validation, 401 token, 403 access or signature, 404 missing,
+            409 conflict, 429 limit, 5xx dependency failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            text/plain:
+              schema:
+                type: string
+    post:
+      summary: Submit paid objection
+      description: candidate
+      servers:
+      - url: http://localhost:3104
+      parameters: []
+      security:
+      - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                version:
+                  type: integer
+                question:
+                  type: integer
+                  minimum: 1
+                  maximum: 150
+                reason:
+                  type: string
+              required:
+              - version
+              - question
+              - reason
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Objection'
+        default:
+          description: 400 validation, 401 token, 403 access or signature, 404 missing,
+            409 conflict, 429 limit, 5xx dependency failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            text/plain:
+              schema:
+                type: string
+  /objections/{id}:
+    post:
+      summary: Decide paid objection
+      description: admin
+      servers:
+      - url: http://localhost:3104
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      security:
+      - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                upheld:
+                  type: boolean
+              required:
+              - upheld
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Objection'
+        default:
+          description: 400 validation, 401 token, 403 access or signature, 404 missing,
+            409 conflict, 429 limit, 5xx dependency failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            text/plain:
+              schema:
+                type: string
+  /revisions:
+    get:
+      summary: Inspect prepared revisions
+      description: admin
+      servers:
+      - url: http://localhost:3105
+      parameters: []
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Revision'
+        default:
+          description: 400 validation, 401 token, 403 access or signature, 404 missing,
+            409 conflict, 429 limit, 5xx dependency failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            text/plain:
+              schema:
+                type: string
+  /publish:
+    post:
+      summary: Schedule a complete final revision once
+      description: admin
+      servers:
+      - url: http://localhost:3105
+      parameters: []
+      security:
+      - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                version:
+                  type: integer
+                at:
+                  type: string
+                  format: date-time
+                reason:
+                  type: string
+              required:
+              - version
+              - at
+              - reason
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  version:
+                    type: integer
+                  at:
+                    type: string
+                    format: date-time
+                required:
+                - version
+                - at
+        default:
+          description: 400 validation, 401 token, 403 access or signature, 404 missing,
+            409 conflict, 429 limit, 5xx dependency failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            text/plain:
+              schema:
+                type: string
+  /result:
+    get:
+      summary: Get published score and visible history or null before release
+      description: candidate
+      servers:
+      - url: http://localhost:3105
+      parameters: []
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                anyOf:
+                - $ref: '#/components/schemas/Result'
+                - type: 'null'
+        default:
+          description: 400 validation, 401 token, 403 access or signature, 404 missing,
+            409 conflict, 429 limit, 5xx dependency failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            text/plain:
+              schema:
+                type: string
+  /notifications:
+    get:
+      summary: Inspect delivery and fallback
+      description: admin
+      servers:
+      - url: http://localhost:3105
+      parameters: []
+      security:
+      - session: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    id:
+                      type: string
+                    target:
+                      type: string
+                    channel:
+                      type: string
+                    state:
+                      type: string
+                    attempts:
+                      type: integer
+                    version:
+                      type: integer
+                  required:
+                  - id
+                  - target
+                  - channel
+                  - state
+                  - attempts
+                  - version
+        default:
+          description: 400 validation, 401 token, 403 access or signature, 404 missing,
+            409 conflict, 429 limit, 5xx dependency failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+            text/plain:
+              schema:
+                type: string
+components:
+  securitySchemes:
+    session:
+      type: http
+      scheme: bearer
+    signature:
+      type: apiKey
+      in: header
+      name: X-Signature
+  schemas:
+    OK:
+      type: object
+      properties:
+        ok:
+          type: boolean
+      required:
+      - ok
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+        trace:
+          type: string
+      required:
+      - error
+    ID:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+      required:
+      - id
+    Session:
+      type: object
+      properties:
+        id:
+          type: string
+        role:
+          type: string
+        token:
+          type: string
+      required:
+      - id
+      - role
+      - token
+    Trace:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        at:
+          type: string
+          format: date-time
+        type:
+          type: string
+        state:
+          type: string
+        cause:
+          type: string
+        correlation:
+          type: string
+          format: uuid
+        attempt:
+          type: integer
+        reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+        producer:
+          type: string
+        consumer:
+          type: string
+        summary:
+          type: object
+      required:
+      - id
+      - at
+      - type
+      - state
+      - cause
+      - correlation
+    Application:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        at:
+          type: string
+          format: date-time
+        status:
+          type: string
+        districts:
+          type: array
+          items:
+            type: string
+          minItems: 3
+          maxItems: 3
+          uniqueItems: true
+        ground:
+          type: boolean
+        scribe:
+          type: boolean
+      required:
+      - id
+      - at
+      - status
+      - districts
+      - ground
+      - scribe
+    Charge:
+      type: object
+      properties:
+        id:
+          type: string
+        amount:
+          type: integer
+        created:
+          type: string
+          format: date-time
+      required:
+      - id
+      - amount
+      - created
+    Acknowledgment:
+      type: object
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+      required:
+      - id
+      - status
+    Card:
+      type: object
+      properties:
+        candidate:
+          type: string
+          format: uuid
+        ready:
+          type: boolean
+        revision:
+          type: integer
+        id:
+          type: string
+          format: uuid
+      required:
+      - candidate
+      - ready
+      - revision
+      - id
+    Seat:
+      type: object
+      properties:
+        id:
+          type: string
+        centre:
+          type: string
+        district:
+          type: string
+        shift:
+          type: integer
+        ground:
+          type: boolean
+        scribe:
+          type: boolean
+        holder:
+          anyOf:
+          - type: string
+            format: uuid
+          - type: 'null'
+      required:
+      - id
+      - centre
+      - district
+      - shift
+      - ground
+      - scribe
+      - holder
+    Upload:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        hub:
+          type: string
+        parts:
+          type: integer
+        digest:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        status:
+          type: string
+        chunks:
+          type: array
+          items:
+            type: object
+            properties:
+              index:
+                type: integer
+              digest:
+                type: string
+                pattern: ^[0-9a-f]{64}$
+            required:
+            - index
+            - digest
+      required:
+      - id
+      - hub
+      - parts
+      - digest
+      - status
+    Papers:
+      type: array
+      maxItems: 3
+      minItems: 3
+      items:
+        type: array
+        maxItems: 150
+        minItems: 150
+        items:
+          type: string
+          pattern: ^([ABCD]{1,4}|X)$
+    Run:
+      type: object
+      properties:
+        version:
+          type: integer
+        keys:
+          $ref: '#/components/schemas/Papers'
+        status:
+          type: string
+        final:
+          type: boolean
+        expected:
+          type: integer
+      required:
+      - version
+      - keys
+      - status
+      - final
+      - expected
+    Objection:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        candidate:
+          type: string
+          format: uuid
+        state:
+          type: string
+        version:
+          type: integer
+        question:
+          type: integer
+          minimum: 1
+          maximum: 150
+        reason:
+          type: string
+      required:
+      - id
+      - candidate
+      - state
+      - version
+      - question
+      - reason
+    Revision:
+      type: object
+      properties:
+        version:
+          type: integer
+        final:
+          type: boolean
+        at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+        reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+      required:
+      - version
+      - final
+      - at
+      - reason
+    Score:
+      type: object
+      properties:
+        version:
+          type: integer
+        candidate:
+          type: string
+          format: uuid
+        rank:
+          type: integer
+        wrong:
+          type: integer
+        raw:
+          type: number
+        marks:
+          type: number
+        shift:
+          type: integer
+        breakdown:
+          type: string
+        reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+        final:
+          type: boolean
+        digest:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+        stats:
+          type: object
+      required:
+      - version
+      - candidate
+      - rank
+      - wrong
+      - raw
+      - marks
+      - shift
+      - breakdown
+      - reason
+      - final
+      - digest
+      - stats
+    Result:
+      type: object
+      properties:
+        version:
+          type: integer
+        selected:
+          type: boolean
+        at:
+          type: string
+          format: date-time
+        reason:
+          type: string
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/Score'
+      required:
+      - version
+      - selected
+      - at
+      - reason
+      - history
